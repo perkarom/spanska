@@ -2,7 +2,7 @@
 
 /* ---------- Konstanter & ren logik (testbar i node) ---------- */
 const APP_NAME = '¡Hola!'; // samma namn i manifest.webmanifest och <title>
-const APP_VERSION = '2'; // höj tillsammans med CACHE i sw.js
+const APP_VERSION = '3'; // höj tillsammans med CACHE i sw.js
 const AUDIO_CACHE = 'hola-audio-v2'; // samma som i sw.js
 const { levels: LEVELS, words: WORDS } = typeof module !== 'undefined' ? require('./words.js') : HOLA;
 
@@ -135,7 +135,7 @@ const PHRASES = {
   svar: 'Rätt svar är:',
   res_1: 'Bra kämpat!', res_2: 'Jättebra!', res_3: 'Fantastiskt!',
   upplasning: 'Nu läser jag upp orden.',
-  mal: 'Hurra! Dagens mål är klart!',
+  mal_klart: 'Jättebra! Dagens mål är klart!',
   krona: 'Du kan redan det här! Vill du prova något svårare?',
   svarare: 'Jättebra! Vill du prova något svårare?',
   nyhet: 'Det finns något nytt i appen!',
@@ -811,7 +811,7 @@ if (typeof document !== 'undefined') {
     const s = streakInfo(data);
     toast('🎉 Dagens mål klart' + (data.name ? ', ' + data.name : '') + '!' + (s.count > 1 ? `\n🔥 ${s.count} dagar i rad!` : ''));
     confetti();
-    if (root.speak) phrase('mal');
+    if (root.speak) phrase('mal_klart');
   }
   let toastTimer = null;
   function toast(text) {

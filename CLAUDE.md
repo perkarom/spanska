@@ -16,6 +16,8 @@ Spansk ordapp för barn från ungefär 6 år. Vanlig HTML/CSS/JS, inget byggsteg
 ## Ljudklipp
 - `es_<id>` (Elvira), `sv_<id>` och fraser (Sofie), `nyhet_<v>`. Allt räknas upp av `allClips()`.
 - Ändras texten till ett klipp som redan finns: kör `make_audio.py --force <namn>` **och** höj `AUDIO_CACHE` i både `app.js` och `sw.js`, annars behåller telefonerna det gamla klippet.
+- Rösten Sofie uttalar "hurra" som ett fult ord. Använd det aldrig i upplästa texter.
+- Enklare för enstaka klipp: ge frasen ett nytt namn i `PHRASES`. Då behöver `AUDIO_CACHE` inte höjas.
 
 ## Ord
 - `id` ändras aldrig. Det är nyckel för både klipp och statistik.

@@ -1,4 +1,4 @@
-const CACHE = 'hola-v2';
+const CACHE = 'hola-v3';
 const AUDIO_CACHE = 'hola-audio-v2'; // höj (här och i app.js) om ett befintligt klipp görs om
 const FILES = ['./', 'index.html', 'style.css', 'words.js', 'app.js', 'manifest.webmanifest',
   'icons/icon-192.png', 'icons/apple-touch-icon.png', 'icons/icon-512.png', 'icons/maskable-512.png'];

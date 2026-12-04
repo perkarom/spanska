@@ -115,6 +115,9 @@ test('alla ljudklipp finns, inga överblivna', () => {
   assert.deepEqual(missing, []);
   assert.deepEqual(fs.readdirSync(path.join(ROOT, 'audio')).filter((f) => !names.includes(f.replace('.mp3', ''))), []);
 });
+test('inga upplästa ord som rösten uttalar fel', () => {
+  for (const c of L.allClips()) assert(!/hurra/i.test(c.text), c.name);
+});
 test('version, cache, namn och filer stämmer överens', () => {
   const sw = read('sw.js');
   assert.equal(sw.match(/CACHE = 'hola-v(\d+)'/)[1], L.APP_VERSION);
