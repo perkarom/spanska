@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="sv">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+  <meta name="theme-color" content="#e8452c">
+  <title>¡Hola!</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icon-192.png">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="¡Hola!">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <!-- START -->
+  <section id="view-home" class="view active">
+    <header class="home-head">
+      <img class="logo" src="icons/icon-192.png" alt="">
+      <h1>¡Hola!</h1>
+      <button class="chip" data-go="album">⭐ <b id="chip-stars">0</b> &nbsp; 🎁 <b id="chip-stickers">0</b><span id="chip-streak" hidden> &nbsp; 🔥 <b id="chip-streak-n">0</b></span></button>
+    </header>
+    <div id="goal-bar" class="goal-bar" hidden>
+      <span id="goal-text"></span>
+      <div class="goal-track"><div id="goal-fill"></div></div>
+    </div>
+    <button class="big album-btn" data-go="album">🎁 Mina klistermärken <span id="album-btn-n" class="album-n"></span></button>
+    <div id="levels" class="levels"></div>
+    <button id="install-btn" class="big install" hidden>📲 Installera appen</button>
+    <p id="install-help-ios" class="install-help" hidden></p>
+    <p id="install-help" class="install-help" hidden>
+      Tryck på <b>⋮</b> uppe till höger i Chrome och välj <b>Installera app</b> eller <b>Lägg till på startskärmen</b>.
+      <br><small>Använder du Samsung Internet: tryck <b>☰</b> → <b>Lägg till sida på</b> → <b>Startskärm</b>.</small>
+    </p>
+    <div class="toggles">
+      <button id="sound-toggle" class="small-btn"></button>
+      <button id="speak-toggle" class="small-btn"></button>
+      <button class="small-btn" data-go="adult">👨‍👩‍👧 För vuxna</button>
+    </div>
+    <button id="app-status" class="app-status" disabled></button>
+  </section>
+
+  <!-- ÖVNING -->
+  <section id="view-play" class="view">
+    <div class="topbar">
+      <button class="back" id="play-quit" aria-label="Tillbaka">‹</button>
+      <div id="play-dots" class="dots"></div>
+      <button id="mute" class="say" aria-label="Pipljud av/på"></button>
+      <button id="say" class="say" aria-label="Uppläsning av/på">🗣️</button>
+    </div>
+    <div id="goal-line" class="goal-line" hidden></div>
+    <div id="card" class="card">
+      <div id="instr" class="instr"></div>
+      <button id="prompt" type="button"></button>
+      <div id="feedback" class="feedback" role="status">&nbsp;</div>
+    </div>
+    <div id="options" class="options"></div>
+    <button id="ok" class="big" type="button">OK</button>
+  </section>
+
+  <!-- RESULTAT -->
+  <section id="view-result" class="view">
+    <div class="result">
+      <div id="result-stars" class="result-stars"></div>
+      <h2 id="result-title"></h2>
+      <p id="result-text" class="result-text"></p>
+      <p id="result-goal" class="result-goal" hidden></p>
+      <div class="sticker-win">
+        <small>Du fick ett klistermärke!</small>
+        <button id="result-sticker" class="sticker-big" data-go="album" aria-label="Till mina klistermärken"></button>
+        <small class="sticker-hint">Tryck för att se alla dina 👆</small>
+      </div>
+      <button id="result-again" class="big c2">Spela igen 🔁</button>
+      <button class="big c5" data-go="home">Till start 🏠</button>
+    </div>
+  </section>
+
+  <!-- ALBUM -->
+  <section id="view-album" class="view">
+    <div class="topbar"><button class="back" data-go="home" aria-label="Tillbaka">‹</button><h2>Mina klistermärken</h2></div>
+    <p id="album-count" class="hint"></p>
+    <div id="album-grid" class="album-grid"></div>
+  </section>
+
+  <!-- FÖR VUXNA -->
+  <section id="view-adult" class="view">
+    <div class="topbar"><button class="back" data-go="home" aria-label="Tillbaka">‹</button><h2>För vuxna</h2></div>
+
+    <h3>🎯 Dagens mål</h3>
+    <div id="goal-seg" class="seg"></div>
+    <p class="hint small">Antal rätt svar per dag. 🔥 visar hur många dagar i rad målet är nått.</p>
+
+    <h3>🔢 Frågor per omgång</h3>
+    <div id="len-seg" class="seg"></div>
+    <p class="hint small">Färre frågor för en trött dag, fler när det går lätt.</p>
+
+    <h3>📅 Dag för dag</h3>
+    <div id="days-summary" class="stats-summary"></div>
+    <p id="days-week" class="days-week"></p>
+    <div id="days-chart" class="days-chart"></div>
+    <div class="legend"><span><i class="sw s-good"></i>Rätt</span><span><i class="sw s-bad"></i>Fel</span><span>✅ Målet nått</span></div>
+    <ul id="days-list" class="days-list"></ul>
+
+    <h3>🧩 Nivåer</h3>
+    <ul id="level-list" class="days-list"></ul>
+
+    <h3>❓ Så funkar det</h3>
+    <div class="help">
+      <details open><summary>Övningarna</summary>
+        <p><b>🎧 Lyssna:</b> ett spanskt ord läses upp, och barnet trycker på rätt bild. I <b>🐣 Hej!</b> finns inga bilder, så där väljer man bland svenska ord.</p>
+        <p><b>🖼️ Bild till ord:</b> en bild visas, och barnet väljer rätt spanskt ord.</p>
+        <p><b>🇸🇪 Översätt:</b> det svenska ordet visas och läses upp, och barnet väljer det spanska.</p>
+        <p>Första gången på en nivå kommer bara de lättare övningarna. Översätt kommer med från andra omgången. Ord som övats minst kommer först.</p></details>
+      <details><summary>Så svarar man</summary>
+        <p>Bilder svarar direkt. Är svaren <b>ord</b> läses ordet upp vid första trycket. Man svarar med <b>OK</b>, eller genom att trycka på samma ord en gång till. Då går övningarna att göra även om man inte kan läsa.</p>
+        <p>Tryck på frågan högst upp för att höra den igen. Vid en bild hörs det svenska ordet.</p>
+        <p>Man har två försök. Efter det andra felet visas och läses rätt svar, och samma ord kommer tillbaka senare i omgången.</p></details>
+      <details><summary>Stjärnor, klistermärken och kronor</summary>
+        <p>En omgång är 10 frågor utan tidspress. Stjärnorna räknas på rätt svar på första försöket: 9–10 ger ⭐⭐⭐, 6–8 ger ⭐⭐ och annars ⭐. Med fler eller färre frågor får man ha högst 1 fel per 10 frågor för ⭐⭐⭐ (inget fel vid 5 frågor). Varje omgång ger ett klistermärke till albumet (41 st).</p>
+        <p><b>👑 Krona:</b> efter 3 omgångar med tre stjärnor på samma nivå får nivån en krona. Prickarna på nivåknappen (👑 ●●○) visar hur många som är klara. Då föreslår appen en svårare nivå, men inget låses: välj <b>Spela ändå</b> för att repetera. Omgångar på en nivå med krona räknas inte till dagens mål eller dagar i rad.</p></details>
+      <details><summary>Dagens mål och dagar i rad</summary>
+        <p>Målet är ett antal rätt svar per dag (förvalt 20, ungefär två omgångar). 🔥 på startsidan visar hur många dagar i rad målet är nått. Sviten finns kvar hela dagen tills dagens mål är klart. Utan mål räcker ett rätt svar om dagen. Under <b>📅 Dag för dag</b> står vilka nivåer som körts klart varje dag.</p></details>
+      <details><summary>Ljud, internet och uppdateringar</summary>
+        <p>🗣️/🤫 slår uppläsningen på och av, och 🔊/🔇 pipljuden. Båda finns på startsidan och uppe till höger i spelet. På iPhone hörs inget när ringknappen på sidan står på ljudlöst.</p>
+        <p>Alla ljud laddas ner i bakgrunden första gången. Ha appen öppen med internet någon minut, sedan fungerar allt utan. Nya versioner hämtas av sig själva, men aldrig mitt i en omgång. Raden längst ner på startsidan visar om appen är uppdaterad.</p></details>
+      <details><summary>Installera på mobilen</summary>
+        <p><b>Android:</b> öppna sidan i Chrome och tryck på <b>Installera appen</b> på startsidan, eller <b>⋮ → Installera app</b>.</p>
+        <p><b>iPhone/iPad:</b> i Safari eller Chrome, tryck på <b>Dela ⬆︎ → Lägg till på hemskärmen</b>.</p></details>
+      <details><summary>Integritet</summary>
+        <p>Allt sparas bara på den här enheten. Appen skickar ingen data någonstans och har inga konton, ingen reklam och ingen spårning.</p></details>
+    </div>
+
+    <h3>💾 Spara</h3>
+    <div class="backup">
+      <button id="backup-save" class="backup-btn">💾 Spara till fil</button>
+      <button id="backup-load" class="backup-btn">📥 Hämta från fil</button>
+      <input id="backup-file" type="file" accept=".json,application/json" hidden>
+    </div>
+    <p class="hint small">Spara innan du tar bort appen eller byter telefon. På iPhone raderas allt när appen tas bort från hemskärmen.</p>
+    <button id="reset" class="small-btn danger">Börja om från början</button>
+  </section>
+
+  <!-- POP-UP -->
+  <div id="modal" class="modal" hidden>
+    <div class="modal-box">
+      <div id="modal-icon" class="modal-icon"></div>
+      <h2 id="modal-title"></h2>
+      <div id="modal-text" class="modal-text"></div>
+      <button id="modal-yes" class="big c5"></button>
+      <button id="modal-no" class="big c2"></button>
+    </div>
+  </div>
+  <div id="toast" class="toast" role="status"></div>
+
+  <div id="confetti"></div>
+  <script src="words.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
