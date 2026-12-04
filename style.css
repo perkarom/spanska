@@ -319,6 +319,26 @@ button.sticker-big { background: none; display: block; margin: 0 auto; }
 #ok:disabled { opacity: .4; }
 #ok.gone { visibility: hidden; }
 #view-home .levels { margin-bottom: 4px; }
+/* Nivåkort med två delar: 👂 Lyssna och 📖 Läs */
+div.level { padding: 8px 6px 7px; gap: 6px; align-items: stretch; }
+div.level:active { transform: none; box-shadow: 0 5px 0 rgba(0,0,0,.18); }
+.l-head { background: none; padding: 0; display: flex; flex-direction: column; align-items: center; gap: 1px; }
+.parts { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.part {
+  min-width: 0; padding: 6px 0 5px; border-radius: 16px; background: var(--card); color: var(--ink);
+  display: flex; flex-direction: column; align-items: center; gap: 1px; box-shadow: 0 3px 0 rgba(0,0,0,.2);
+}
+.part:active { transform: translateY(2px); box-shadow: 0 1px 0 rgba(0,0,0,.2); }
+.part-icon { font-size: 1.7rem; line-height: 1.15; }
+.part-title { font-size: .95rem; font-weight: 900; }
+.part-stars { font-size: .78rem; white-space: nowrap; }
+.part-prog { font-size: .78rem; line-height: 1.2; color: var(--muted); letter-spacing: 1px; }
+.options.sv { grid-template-columns: 1fr; }
+.options.sv button { gap: 12px; }
+.options.es button { flex-direction: column; gap: 2px; }
+.hear { font-size: 1.2rem; opacity: .65; }
+.options button.speaking { border-color: var(--ok); transform: scale(1.03); }
+
 /* Små skärmar: frågan och alla svar ska synas utan att rulla */
 @media (max-height: 700px) {
   #view-play { gap: 8px; padding-top: 8px; padding-bottom: 8px; }

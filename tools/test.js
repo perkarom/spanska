@@ -26,7 +26,7 @@ test('tusentals fyrval utan krockar, på alla ord och typer', () => {
   for (const w of L.WORDS) for (const type of ['lyssna', 'bild', 'oversatt']) for (let i = 0; i < 200; i++) {
     const q = L.makeQuestion(w, type);
     const o = q.opts.map((id) => L.WORD[id]);
-    assert.equal(new Set(q.opts).size, 4, w.id);
+    assert.equal(new Set(q.opts).size, L.answerKind(q.type, w) === 'sv' ? 3 : 4, w.id);
     assert(q.opts.includes(w.id));
     for (const a of o) for (const b of o) if (a !== b) {
       assert(!(a.grp && a.grp === b.grp), a.id + '/' + b.id);
@@ -37,21 +37,25 @@ test('tusentals fyrval utan krockar, på alla ord och typer', () => {
     if (L.answerKind(q.type, w) === 'pic') assert(o.every((x) => x.pic));
   }
 });
-test('omgångar: rätt längd, lättare typer först, inget ord två gånger i rad', () => {
-  for (const lvl of L.LEVELS) for (const n of L.ROUND_CHOICES) for (const best of [0, 2]) for (let i = 0; i < 100; i++) {
-    const p = L.newPlayer(); if (best) p.best[lvl.id] = best;
-    const r = L.buildRound(lvl, p, n);
+test('omgångar: Lyssna utan läsning, Läs med lättare först, inget ord två gånger i rad', () => {
+  for (const c of L.COURSES) for (const n of L.ROUND_CHOICES) for (const best of [0, 2]) for (let i = 0; i < 100; i++) {
+    const p = L.newPlayer(); if (best) p.best[c.key] = best;
+    const r = L.buildRound(c, p, n), pics = L.wordsOf(c.level.id).some((w) => w.pic);
     assert.equal(r.length, n);
-    const order = r.map((q) => ['lyssna', 'bild', 'oversatt'].indexOf(q.type));
-    assert.deepEqual(order, order.slice().sort());
-    if (!best) assert(!r.some((q) => q.type === 'oversatt')); else assert(r.some((q) => q.type === 'oversatt'));
+    if (c.part.id === 'lyssna') assert(r.every((q) => q.type === 'lyssna' && L.answerKind(q.type, L.WORD[q.id]) !== 'es'));
+    else {
+      assert(!r.some((q) => q.type === 'lyssna'));
+      const order = r.map((q) => ['bild', 'oversatt'].indexOf(q.type));
+      assert.deepEqual(order, order.slice().sort());
+      assert.equal(r.some((q) => q.type === 'oversatt'), !pics || !!best);
+    }
     r.forEach((q, j) => j && assert.notEqual(q.id, r[j - 1].id));
-    assert.equal(new Set(r.map((q) => q.id)).size, Math.min(n, L.wordsOf(lvl.id).length));
+    assert.equal(new Set(r.map((q) => q.id)).size, Math.min(n, L.wordsOf(c.level.id).length));
   }
 });
 test('ord som övats minst kommer med', () => {
   const p = L.newPlayer();
-  const lvl = L.LEVELS.find((l) => l.id === 'djur');
+  const lvl = L.courseOf('djur');
   const one = L.buildRound(lvl, p, 10); one.forEach((q) => L.recordWord(p, q.id, true, 1000));
   const two = new Set(L.buildRound(lvl, p, 10).map((q) => q.id));
   L.wordsOf('djur').filter((w) => !p.words[w.id]).forEach((w) => assert(two.has(w.id)));
@@ -72,11 +76,12 @@ test('stjärnor', () => {
     .map(([c, n]) => L.starsFor(c, n)), [3, 3, 2, 2, 1, 3, 2, 3, 2]);
 });
 test('kronor och svårare nivå', () => {
-  const p = L.newPlayer(), [a, b, c] = L.LEVELS;
-  p.perfect[a.id] = 2; assert(!L.isCrowned(p, a.id)); assert.equal(L.crownDots(p, a.id), '●●○');
-  p.perfect[a.id] = 3; assert(L.isCrowned(p, a.id)); assert.equal(L.crownDots(p, a.id), '');
-  p.perfect[b.id] = 3; assert.equal(L.harderLevel(p, a.id), c);
-  assert.equal(L.harderLevel(p, L.LEVELS.at(-1).id), null);
+  const p = L.newPlayer();
+  p.perfect.hej = 2; assert(!L.isCrowned(p, 'hej')); assert.equal(L.crownDots(p, 'hej'), '●●○');
+  p.perfect.hej = 3; assert(L.isCrowned(p, 'hej')); assert(!L.isCrowned(p, 'hej_las'));
+  p.perfect.n10 = 3; assert.equal(L.harderLevel(p, 'hej').key, 'farg');
+  assert.equal(L.harderLevel(p, L.LEVELS.at(-1).id).key, 'hej_las'); // sista i Lyssna → Läs
+  assert.equal(L.harderLevel(p, L.LEVELS.at(-1).id + '_las'), null);
 });
 test('dagens mål och dagar i rad', () => {
   const p = L.newPlayer(); p.goal = { type: 'right', value: 10 };
@@ -92,8 +97,8 @@ test('dagens mål och dagar i rad', () => {
 });
 test('spara och hämta', () => {
   const p = L.newPlayer('Åsa B', '🐼');
-  L.recordWord(p, 'leon', true, 1500); p.best.djur = 3; p.perfect.djur = 2; p.stickers['🐶'] = 1;
-  L.recordDaily(p, true, 1500); L.addRound(p, { l: 'djur', c: 9, n: 10, s: 3 });
+  L.recordWord(p, 'leon', true, 1500); p.best.djur = 3; p.perfect.djur_las = 2; p.stickers['🐶'] = 1;
+  L.recordDaily(p, true, 1500); L.addRound(p, { l: 'djur_las', c: 9, n: 10, s: 3 });
   const b = L.parseBackup(JSON.stringify(L.makeBackup(p)));
   for (const k of Object.keys(b)) assert.deepEqual(b[k], p[k], k);
   assert.match(L.backupName(p, '2026-12-04'), /^hola-asab-2026-12-04\.json$/);

@@ -2,13 +2,16 @@
 
 /* ---------- Konstanter & ren logik (testbar i node) ---------- */
 const APP_NAME = '¡Hola!'; // samma namn i manifest.webmanifest och <title>
-const APP_VERSION = '3'; // höj tillsammans med CACHE i sw.js
+const APP_VERSION = '4'; // höj tillsammans med CACHE i sw.js
 const AUDIO_CACHE = 'hola-audio-v2'; // samma som i sw.js
 const { levels: LEVELS, words: WORDS } = typeof module !== 'undefined' ? require('./words.js') : HOLA;
 
 // Nyheter som visas (och läses upp) en gång efter en uppdatering: { v: 2, items: ['…'], say: '…' }
 // say = text för ljudklippet audio/nyhet_<v>.mp3
-const NEWS = [];
+const NEWS = [
+  { v: 4, items: ['👂 <b>Lyssna</b> och tryck på bilder', '📖 <b>Läs</b> orden på spanska'],
+    say: 'Nu finns det två knappar på varje nivå. Örat betyder att du lyssnar och trycker på bilder. Boken är för dig som vill läsa orden.' },
+];
 function newsFor(seen) { return NEWS.filter((n) => n.v > seen); }
 const ROUND_LEN = 10;
 const ROUND_CHOICES = [5, 10, 15, 20]; // väljs under För vuxna
@@ -48,11 +51,12 @@ function clash(a, b) {
   return a.id === b.id || (!!a.grp && a.grp === b.grp) || a.sv === b.sv || esFull(a) === esFull(b) ||
     (!!a.pic && JSON.stringify(a.pic) === JSON.stringify(b.pic));
 }
-// Rätt ord + tre andra från samma nivå, blandade (lista med id)
+// Rätt ord + andra från samma nivå, blandade (lista med id). Fyra val, men tre när svenska ord läses upp.
 function makeOptions(w, type, rnd = Math.random) {
   const out = [w];
+  const size = answerKind(type, w) === 'sv' ? 3 : 4;
   for (const x of shuffle(wordsOf(w.level), rnd)) {
-    if (out.length === 4) break;
+    if (out.length === size) break;
     if (answerKind(type, w) === 'pic' && !x.pic) continue;
     if (!out.some((y) => clash(x, y))) out.push(x);
   }
@@ -63,14 +67,19 @@ function makeQuestion(w, type, rnd = Math.random) {
   return { id: w.id, type: t, opts: makeOptions(w, t, rnd) };
 }
 
-// Övningstyper för en omgång, de lättare först. first = barnet har inte spelat nivån förut.
-function typesFor(n, hasPics, first) {
-  const part = (f) => Math.round(n * f);
-  let l, b;
-  if (first) { l = hasPics ? Math.ceil(n / 2) : n; b = n - l; }
-  else if (hasPics) { l = part(0.4); b = part(0.3); }
-  else { l = Math.ceil(n / 2); b = 0; }
-  return [...Array(l).fill('lyssna'), ...Array(b).fill('bild'), ...Array(n - l - b).fill('oversatt')];
+/* Varje nivå har två delar med egna stjärnor och egen krona:
+   👂 Lyssna = bara ljud och bilder (kräver ingen läsning), 📖 Läs = de spanska orden i text.
+   key används i best, perfect och days: 'djur' = Lyssna, 'djur_las' = Läs */
+const PARTS = [{ id: 'lyssna', icon: '👂', title: 'Lyssna', suffix: '' }, { id: 'las', icon: '📖', title: 'Läs', suffix: '_las' }];
+const COURSES = PARTS.flatMap((part) => LEVELS.map((level) => ({ key: level.id + part.suffix, level, part })));
+const courseOf = (key) => COURSES.find((c) => c.key === key);
+const courseText = (c) => `${c.level.icon} ${c.level.title} ${c.part.icon}`;
+
+// Övningstyper för en omgång, de lättare först. first = barnet har inte spelat delen förut.
+function typesFor(n, hasPics, part, first) {
+  if (part === 'lyssna') return Array(n).fill('lyssna');
+  const b = !hasPics ? 0 : first ? n : Math.ceil(n / 2);
+  return [...Array(b).fill('bild'), ...Array(n - b).fill('oversatt')];
 }
 
 // Ord till en omgång: de som övats minst kommer med först, alla används innan något upprepas,
@@ -91,10 +100,10 @@ function pickWords(pool, stats, n, rnd = Math.random) {
   return out;
 }
 
-function buildRound(level, player, n = ROUND_LEN, rnd = Math.random) {
-  const pool = wordsOf(level.id);
-  const first = !((player && player.best) || {})[level.id];
-  const types = typesFor(n, pool.some((w) => w.pic), first);
+function buildRound(course, player, n = ROUND_LEN, rnd = Math.random) {
+  const pool = wordsOf(course.level.id);
+  const first = !((player && player.best) || {})[course.key];
+  const types = typesFor(n, pool.some((w) => w.pic), course.part.id, first);
   return pickWords(pool, player && player.words, n, rnd).map((w, i) => makeQuestion(w, types[i], rnd));
 }
 // Samma ord igen senare i omgången, med nya svarsalternativ
@@ -166,10 +175,11 @@ function crownDots(d, id) {
   const n = (d.perfect && d.perfect[id]) || 0;
   return '●'.repeat(n) + '○'.repeat(CROWN_AT - n);
 }
-// Nästa nivå i listan som inte har krona (för "prova något svårare")
-function harderLevel(d, id) {
-  const i = LEVELS.findIndex((l) => l.id === id);
-  return LEVELS.slice(i + 1).find((l) => !isCrowned(d, l.id)) || null;
+// Nästa nivå utan krona i samma del. Är alla nivåer i Lyssna klara föreslås Läs.
+function harderLevel(d, key) {
+  const c = courseOf(key);
+  const rest = COURSES.slice(COURSES.indexOf(c) + 1).filter((x) => !isCrowned(d, x.key));
+  return rest.find((x) => x.part === c.part) || rest[0] || null;
 }
 
 /* ---------- Dagens mål och dagar i rad (samma logik som Gångerkungen, bara "rätt svar") ---------- */
@@ -220,7 +230,7 @@ function streakInfo(p, date = todayStr()) {
 const ROUNDS_PER_DAY = 40;
 function cleanRounds(g) {
   if (!Array.isArray(g)) return null;
-  const ids = new Set(LEVELS.map((l) => l.id));
+  const ids = new Set(COURSES.map((c) => c.key));
   const num = (x) => (Number.isFinite(+x) && +x > 0 ? Math.floor(+x) : 0);
   const out = g.filter((x) => x && ids.has(x.l)).slice(-ROUNDS_PER_DAY)
     .map((x) => ({ l: x.l, c: num(x.c), n: num(x.n), s: Math.min(3, num(x.s)) }));
@@ -233,8 +243,8 @@ function addRound(p, round, date = todayStr()) {
   return day;
 }
 function roundText(x) {
-  const l = LEVELS.find((v) => v.id === x.l);
-  return { what: l ? `${l.icon} ${l.title}` : '?', res: `${x.c}/${x.n}` + (x.s ? ' ' + '⭐'.repeat(x.s) : '') };
+  const c = courseOf(x.l);
+  return { what: c ? courseText(c) : '?', res: `${x.c}/${x.n}` + (x.s ? ' ' + '⭐'.repeat(x.s) : '') };
 }
 function trimDays(days) {
   const keys = Object.keys(days).sort();
@@ -281,7 +291,7 @@ const isObj = (o) => !!o && typeof o === 'object' && !Array.isArray(o);
 const PLAYER_KEYS = ['words', 'best', 'perfect', 'stickers', 'days', 'goalDays', 'streakDays', 'bestStreak'];
 // Rensar data från fil eller lagring: okända ord, nivåer och felaktiga värden tas bort
 function cleanProgress(b) {
-  const ids = new Set(LEVELS.map((l) => l.id));
+  const ids = new Set(COURSES.map((c) => c.key));
   const byLevel = (o, max) => {
     const out = {};
     if (isObj(o)) for (const [k, v] of Object.entries(o)) if (ids.has(k) && num(v)) out[k] = Math.min(max, num(v));
@@ -347,7 +357,7 @@ function backupName(p, date = todayStr()) {
 }
 
 if (typeof module !== 'undefined') {
-  module.exports = { APP_NAME, APP_VERSION, AUDIO_CACHE, LEVELS, WORDS, WORD, STICKERS, PHRASES, PRAISE, NEWS, newsFor,
+  module.exports = { PARTS, COURSES, courseOf, APP_NAME, APP_VERSION, AUDIO_CACHE, LEVELS, WORDS, WORD, STICKERS, PHRASES, PRAISE, NEWS, newsFor,
     ROUND_CHOICES, roundLenOf, wordsOf, esFull, answerKind, clash, makeOptions, makeQuestion, typesFor, pickWords,
     buildRound, again, recordWord, starsFor, nextSticker, instrOf, allClips, CROWN_AT, isCrowned, crownDots, harderLevel,
     todayStr, prevDay, fixGoal, goalProgress, streakInfo, recordDaily, addRound, roundText, daySummary,
@@ -443,6 +453,7 @@ if (typeof document !== 'undefined') {
     return clips.get(name);
   }
   function stopVoice() {
+    $$('#options .speaking').forEach((b) => b.classList.remove('speaking'));
     sayToken++;
     chain = Promise.resolve();
     playing.forEach((src) => { try { src.stop(); } catch (e) { /* redan slut */ } });
@@ -467,10 +478,11 @@ if (typeof document !== 'undefined') {
           const src = audio.createBufferSource();
           src.buffer = c.buf;
           src.connect(audio.destination);
-          const at = Math.max(audio.currentTime, asked + delay, voiceEnd + 0.1);
+          const at = Math.max(audio.currentTime, asked + delay, voiceEnd + (clip.gap || 0.1));
           src.start(at);
           voiceEnd = at + c.end;
           playing.add(src);
+          if (clip.mark) markWhile(clip.mark, token, at - audio.currentTime, c.end);
           src.onended = () => playing.delete(src);
         } catch (e) {
           if (token === sayToken) sayTTS(clip);
@@ -478,6 +490,15 @@ if (typeof document !== 'undefined') {
       });
     }
     return chain.then(() => (token === sayToken && audio ? Math.max(0, (voiceEnd - audio.currentTime) * 1000) : 0));
+  }
+  // Lyft fram svarsknappen medan dess ord läses upp
+  function markWhile(id, token, start, len) {
+    const set = (on) => {
+      const b = document.querySelector(`#options [data-id="${id}"]`);
+      if (b) b.classList.toggle('speaking', on && token === sayToken);
+    };
+    setTimeout(() => set(true), start * 1000);
+    setTimeout(() => set(false), (start + len) * 1000);
   }
   const phrase = (k, opt) => say([clipPhrase(k)], opt);
 
@@ -520,34 +541,41 @@ if (typeof document !== 'undefined') {
     $('#goal-bar').classList.toggle('done', gp.done);
     $('#goal-text').textContent = gp.short;
     $('#goal-fill').style.width = gp.frac * 100 + '%';
+    const partBtn = (c) => `
+        <button class="part" data-key="${c.key}" aria-label="${c.level.title}: ${c.part.title}">
+          <span class="part-icon">${c.part.icon}</span>
+          <span class="part-title">${c.part.title}</span>
+          <span class="part-stars">${starStr(data.best[c.key] || 0)}</span>
+          <span class="part-prog">${isCrowned(data, c.key) ? '👑' : crownDots(data, c.key)}</span>
+        </button>`;
     $('#levels').innerHTML = LEVELS.map((l) => `
-      <button class="level ${l.c}" data-level="${l.id}">
-        ${isCrowned(data, l.id) ? '<span class="l-crown">👑</span>' : ''}
-        <span class="l-icon">${l.icon}</span>
-        <span class="l-title">${l.title}</span>
-        <span class="l-sub">${l.sub}</span>
-        <span class="l-stars">${starStr(data.best[l.id] || 0)}</span>
-        ${crownDots(data, l.id) ? `<span class="l-prog" aria-label="${data.perfect[l.id] || 0} av ${CROWN_AT} mot kronan">👑 ${crownDots(data, l.id)}</span>` : ''}
-      </button>`).join('');
+      <div class="level ${l.c}">
+        <button class="l-head" data-key="${l.id}" tabindex="-1" aria-hidden="true">
+          <span class="l-icon">${l.icon}</span>
+          <span class="l-title">${l.title}</span>
+          <span class="l-sub">${l.sub}</span>
+        </button>
+        <div class="parts">${COURSES.filter((c) => c.level === l).map(partBtn).join('')}</div>
+      </div>`).join('');
     $('#sound-toggle').textContent = root.sound ? '🔊 Ljud på' : '🔇 Ljud av';
     $('#speak-toggle').textContent = root.speak ? '🗣️ Läs upp: på' : '🤫 Läs upp: av';
   }
   $('#levels').addEventListener('click', (e) => {
-    const b = e.target.closest('[data-level]');
-    if (b) playOrSuggest(LEVELS.find((l) => l.id === b.dataset.level), false);
+    const b = e.target.closest('[data-key]');
+    if (b) playOrSuggest(courseOf(b.dataset.key), false);
   });
   // Nivå med krona (eller tre stjärnor när man trycker Spela igen): föreslå en svårare nivå
-  function playOrSuggest(lvl, perfect) {
-    const crowned = isCrowned(data, lvl.id);
-    const harder = (crowned || perfect) && harderLevel(data, lvl.id);
-    if (!harder) return startGame(lvl);
-    const left = CROWN_AT - (data.perfect[lvl.id] || 0);
+  function playOrSuggest(course, perfect) {
+    const crowned = isCrowned(data, course.key);
+    const harder = (crowned || perfect) && harderLevel(data, course.key);
+    if (!harder) return startGame(course);
+    const left = CROWN_AT - (data.perfect[course.key] || 0);
     openModal({
       icon: crowned ? '👑' : '🌟', title: crowned ? 'Du kan redan det här!' : 'Jättebra! ⭐⭐⭐',
-      html: `Vill du prova <b>${harder.icon} ${harder.title}</b>?` +
+      html: `Vill du prova <b>${courseText(harder)}</b>?` +
         (crowned ? '' : `<br><small>Får du tre stjärnor ${left} ${left === 1 ? 'gång' : 'gånger'} till här får nivån en 👑.</small>`),
-      yes: `Ja! ${harder.icon}`, no: crowned ? 'Spela ändå' : 'Kör igen 🔁',
-      onYes: () => startGame(harder), onNo: () => startGame(lvl),
+      yes: `Ja! ${harder.level.icon}`, no: crowned ? 'Spela ändå' : 'Kör igen 🔁',
+      onYes: () => startGame(harder), onNo: () => startGame(course),
     });
     if (root.speak) phrase(crowned ? 'krona' : 'svarare', { delay: 0.2, interrupt: true });
   }
@@ -582,12 +610,12 @@ if (typeof document !== 'undefined') {
   let game = null;
   let timer = null;
 
-  function startGame(level) {
+  function startGame(course) {
     stopGame();
     const total = roundLenOf(data);
     game = {
-      level, total, queue: buildRound(level, data, total), idx: 0, firstTry: 0, results: [],
-      crowned: isCrowned(data, level.id), // räknas inte till dagens mål
+      course, total, queue: buildRound(course, data, total), idx: 0, firstTry: 0, results: [],
+      crowned: isCrowned(data, course.key), // räknas inte till dagens mål
     };
     show('play');
     nextQuestion();
@@ -603,7 +631,11 @@ if (typeof document !== 'undefined') {
   function promptClips(q, withInstr) {
     const w = WORD[q.id];
     const instr = withInstr ? [clipPhrase(instrOf(q))] : [];
-    if (q.type === 'lyssna') return [...instr, clipEs(w)];
+    if (q.type === 'lyssna') {
+      // Svenska svarsord läses upp ett i taget och markeras, så att man inte behöver kunna läsa
+      const opts = w.pic ? [] : q.opts.filter((id) => !game.wrong.has(id)).map((id) => ({ ...clipSv(WORD[id]), mark: id, gap: 0.45 }));
+      return [...instr, clipEs(w), ...opts];
+    }
     if (q.type === 'oversatt') return [...instr, clipSv(w)];
     return instr; // bild: ordet är svaret, så bara instruktionen
   }
@@ -658,7 +690,7 @@ if (typeof document !== 'undefined') {
     $('#options').innerHTML = q.opts.map((id) => {
       const x = WORD[id];
       const cls = [game.wrong.has(id) ? 'bad' : '', open && id === q.id ? 'good' : '', game.sel === id ? 'on' : ''].join(' ');
-      const inner = kind === 'pic' ? picHtml(x) : kind === 'sv' ? `<span>${x.sv}</span>` : `<span lang="es">${esFull(x)}</span>`;
+      const inner = kind === 'pic' ? picHtml(x) : `<span class="hear">🔈</span><span${kind === 'es' ? ' lang="es"' : ''}>${kind === 'sv' ? x.sv : esFull(x)}</span>`;
       const label = kind === 'pic' ? ` aria-label="${x.sv}"` : '';
       return `<button data-id="${id}" class="${cls}"${label}${game.wrong.has(id) || (open && id !== q.id) ? ' disabled' : ''}>${inner}</button>`;
     }).join('');
@@ -764,8 +796,8 @@ if (typeof document !== 'undefined') {
   }
 
   function finish() {
-    const { level: lvl, total, firstTry, crowned } = game;
-    const id = lvl.id;
+    const { course, total, firstTry, crowned } = game;
+    const id = course.key;
     const stars = starsFor(firstTry, total);
     const newBest = stars > (data.best[id] || 0);
     data.best[id] = Math.max(stars, data.best[id] || 0);
@@ -788,7 +820,7 @@ if (typeof document !== 'undefined') {
       : gp.done ? '🎯 Dagens mål är klart! ✅' : `🎯 ${gp.right} av ${gp.goal} rätt idag`;
     $('#result-sticker').textContent = st;
     $('#result-sticker').dataset.new = isNew ? 'Ny!' : '';
-    $('#result-again').onclick = () => playOrSuggest(lvl, stars === 3);
+    $('#result-again').onclick = () => playOrSuggest(course, stars === 3);
     game = null;
     show('result');
     sndWin();
@@ -914,10 +946,10 @@ if (typeof document !== 'undefined') {
       return `<li><div class="day-row"><b>${dayLabel(d.date, today)}</b><span>${d.r} rätt · ${d.w} fel · ${pct} % · ${mins(d.ms)}${d.goal ? ' ✅' : ''}</span></div>` +
         (rounds ? `<ul class="day-rounds">${rounds}</ul>` : '') + '</li>';
     }).join('');
-    $('#level-list').innerHTML = LEVELS.map((l) => {
-      const n = data.perfect[l.id] || 0;
-      const crown = isCrowned(data, l.id);
-      return `<li><b>${l.icon} ${l.title}</b><span>${starStr(data.best[l.id] || 0)}` +
+    $('#level-list').innerHTML = COURSES.map((c) => {
+      const n = data.perfect[c.key] || 0;
+      const crown = isCrowned(data, c.key);
+      return `<li><b>${courseText(c)}</b><span>${starStr(data.best[c.key] || 0)}` +
         (crown ? ' 👑' : n ? ` · ${n}/${CROWN_AT} mot 👑` : '') + '</span></li>';
     }).join('');
   }

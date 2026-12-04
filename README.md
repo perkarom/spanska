@@ -4,7 +4,7 @@ Ett roligt sätt för barn att lära sig sina **första spanska ord**. Appen är
 
 **▶️ Öppna appen: https://perkarom.github.io/spanska/**
 
-![Skärmbilder: startsidan, Lyssna, Bild till ord, Översätt och resultat med klistermärke](docs/skarmbilder.png)
+![Skärmbilder: startsidan, Lyssna, Läs med bild, Läs med svenskt ord och resultat med klistermärke](docs/skarmbilder.png)
 
 > Det här är första versionen. Fler nivåer, 🧩 Bygg ordet, 💪 Svåra ord och flera spelare är på väg, se [PLAN.md](PLAN.md).
 
@@ -19,13 +19,14 @@ Alla förklaringar finns också inne i appen under **👨‍👩‍👧 För vux
 | 🎨 **Färger** | rojo, azul, verde … (11 färger) |
 | 🐶 **Djur** | el perro, el gato, la vaca … (14 djur) |
 
-| Övning | Vad händer |
-|---|---|
-| 🎧 **Lyssna** | Ett spanskt ord läses upp. Tryck på rätt bild av fyra. I Hej! väljer man bland svenska ord, eftersom orden inte kan visas som bilder. |
-| 🖼️ **Bild till ord** | En bild visas. Välj rätt spanskt ord av fyra. |
-| 🇸🇪 **Översätt** | Det svenska ordet visas och läses upp. Välj det spanska. |
+Varje nivå har två delar med egna stjärnor och egen krona:
 
-En omgång har **10 frågor** och blandar övningarna, med de lättare först. Översätt kommer med från andra omgången på en nivå. Ord som övats minst kommer först. Under **👨‍👩‍👧 För vuxna** kan man välja 5, 10, 15 eller 20 frågor.
+| Del | Vad händer |
+|---|---|
+| 👂 **Lyssna** | Kräver ingen läsning. Ett spanskt ord läses upp, och man trycker på rätt bild av fyra. I Hej!, som inte har bilder, läser appen upp tre svenska ord och markerar dem i tur och ordning. |
+| 📖 **Läs** | För barn som kan läsa lite. Man ser en bild eller ett svenskt ord och väljer rätt spanskt ord av fyra. Första gången kommer bara bilder, där det finns. |
+
+En omgång har **10 frågor**. Ord som övats minst kommer först. Under **👨‍👩‍👧 För vuxna** kan man välja 5, 10, 15 eller 20 frågor.
 
 - **Bilder** svarar direkt. Är svaren **ord** läses ordet upp vid första trycket, och man svarar med **OK** eller genom att trycka på samma ord igen.
 - Man har **två försök** per fråga. Efter två fel visas och läses rätt svar, och ordet kommer tillbaka senare i omgången.
@@ -33,7 +34,7 @@ En omgång har **10 frågor** och blandar övningarna, med de lättare först. �
 - **🎁 Klistermärken:** ett nytt efter varje omgång, tills alla 41 är samlade.
 - Appen följer mobilens mörka läge.
 
-**👑 Krona:** efter 3 omgångar med ⭐⭐⭐ på samma nivå får nivån en krona, och appen föreslår en svårare. Inget låses, så man kan alltid välja **Spela ändå**. Omgångar på en nivå med krona räknas inte till dagens mål eller dagar i rad.
+**👑 Krona:** efter 3 omgångar med ⭐⭐⭐ på samma del får den en krona, och appen föreslår en svårare. Inget låses, så man kan alltid välja **Spela ändå**. Omgångar på en del med krona räknas inte till dagens mål eller dagar i rad.
 
 ## Uppläsning och ljud
 
@@ -104,7 +105,7 @@ python3 -m http.server 8080
 
 ```bash
 node tools/test.js
-node -e 'const L = require("./app.js"); console.log(L.buildRound(L.LEVELS[0], L.newPlayer()))'
+node -e 'const L = require("./app.js"); console.log(L.buildRound(L.COURSES[0], L.newPlayer()))'
 ```
 
 ### Lägga till ord

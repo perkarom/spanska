@@ -13,6 +13,9 @@ Trycket kan inte både läsa upp ordet och svara.
 → *Beslut:* **bilder** svarar direkt på ett tryck. **Ord** läses upp och markeras vid första trycket. Barnet svarar med den stora **OK**-knappen eller genom att trycka på samma ord igen.
 
 
+### Beslutat efter första testet: två delar per nivå
+Omgångarna blev svåra när de gick över från bilder till text. Därför har varje nivå nu **👂 Lyssna** (bara ljud och bilder) och **📖 Läs** (Bild till ord och Översätt), med egna stjärnor och egen krona (`djur` och `djur_las`). I Hej! läses tre svenska svar upp och markeras. Detta ersätter "Val av typ per omgång" i avsnitt 5. Bygg ordet kommer att höra till 📖 Läs.
+
 ### Beslutat: inga lås
 - Nivåer med 👑 låses aldrig, och alla nivåer går alltid att spela.
 - Ingen vuxenkod. **Börja om** skyddas av en vanlig bekräftelsefråga.
