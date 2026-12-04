@@ -17,7 +17,8 @@ import edge_tts
 
 ROOT = Path(__file__).resolve().parent.parent
 AUDIO = ROOT / "audio"
-VOICES = {"es-ES": ("es-ES-ElviraNeural", "-10%"), "sv-SE": ("sv-SE-SofieNeural", "+0%")}
+# Svenska: samma röst och fart som i Julias + och −
+VOICES = {"es-ES": ("es-ES-ElviraNeural", "-10%"), "sv-SE": ("sv-SE-SofieNeural", "-8%")}
 TRIES = 6  # edge-tts misslyckas ibland
 MIN_BYTES = 2000
 

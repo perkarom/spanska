@@ -1,5 +1,5 @@
-const CACHE = 'hola-v1';
-const AUDIO_CACHE = 'hola-audio-v1'; // höj (här och i app.js) om ett befintligt klipp görs om
+const CACHE = 'hola-v2';
+const AUDIO_CACHE = 'hola-audio-v2'; // höj (här och i app.js) om ett befintligt klipp görs om
 const FILES = ['./', 'index.html', 'style.css', 'words.js', 'app.js', 'manifest.webmanifest',
   'icons/icon-192.png', 'icons/apple-touch-icon.png', 'icons/icon-512.png', 'icons/maskable-512.png'];
 
@@ -23,7 +23,7 @@ async function audioFirst(req) {
   const c = await caches.open(AUDIO_CACHE);
   const hit = await c.match(req, { ignoreSearch: true });
   if (hit) return hit;
-  const res = await fetch(req);
+  const res = await fetch(req, { cache: 'reload' });
   if (res.status === 200) c.put(req, res.clone());
   return res;
 }

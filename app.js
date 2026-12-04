@@ -2,8 +2,8 @@
 
 /* ---------- Konstanter & ren logik (testbar i node) ---------- */
 const APP_NAME = '¡Hola!'; // samma namn i manifest.webmanifest och <title>
-const APP_VERSION = '1'; // höj tillsammans med CACHE i sw.js
-const AUDIO_CACHE = 'hola-audio-v1'; // samma som i sw.js
+const APP_VERSION = '2'; // höj tillsammans med CACHE i sw.js
+const AUDIO_CACHE = 'hola-audio-v2'; // samma som i sw.js
 const { levels: LEVELS, words: WORDS } = typeof module !== 'undefined' ? require('./words.js') : HOLA;
 
 // Nyheter som visas (och läses upp) en gång efter en uppdatering: { v: 2, items: ['…'], say: '…' }
@@ -1063,13 +1063,15 @@ if (typeof document !== 'undefined') {
   async function fillAudioCache() {
     if (!window.caches || navigator.onLine === false) return;
     try {
+      // Ta bort äldre klipp först, annars kan den förra versionens service worker svara med dem
+      for (const k of await caches.keys()) if (k.startsWith('hola-audio-') && k !== AUDIO_CACHE) await caches.delete(k);
       const c = await caches.open(AUDIO_CACHE);
       const have = new Set((await c.keys()).map((r) => new URL(r.url).pathname.split('/').pop()));
       const todo = allClips().map((x) => x.name + '.mp3').filter((f) => !have.has(f));
       const worker = async () => {
         while (todo.length) {
           const f = todo.shift();
-          const res = await fetch('audio/' + f);
+          const res = await fetch('audio/' + f, { cache: 'reload' }); // förbi webbläsarens HTTP-cache
           if (res.status === 200) await c.put('audio/' + f, res);
         }
       };
